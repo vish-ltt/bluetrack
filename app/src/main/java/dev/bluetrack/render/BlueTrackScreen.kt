@@ -14,6 +14,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.PathEffect
 import kotlin.math.hypot
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.max
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
 import java.util.Locale
 import dev.bluetrack.R
 import androidx.compose.foundation.background
@@ -36,11 +42,61 @@ import dev.bluetrack.service.TrackingService
 
 import dev.bluetrack.analysis.Analysis
 
+private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0)
+
 @Composable fun BlueTrackScreen() {
    val scene by MapStore.frames.collectAsState()
    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
    LaunchedEffect(Unit) {
     while(true) { kotlinx.coroutines.delay(16); now=System.currentTimeMillis() }
+   }
+   var viewport by remember { mutableStateOf(IntSize.Zero) }
+   val density=LocalDensity.current.density.toDouble()
+   val latestScene by rememberUpdatedState(scene)
+   var camera by remember { mutableStateOf(Camera(scale=3.0*density)) }
+   LaunchedEffect(viewport,density) {
+    if(viewport.width<=0 || viewport.height<=0) return@LaunchedEffect
+    var last=0L
+    var hadData=false
+    while(true) withFrameNanos { frame ->
+     val dt=if(last==0L) 0.016 else ((frame-last)/1e9).coerceIn(0.001,0.1)
+     last=frame
+     val current=latestScene
+     val dots=current.dots
+     val maxScale=3.0*density
+     if(dots.isEmpty() && current.proximity.isEmpty()) {
+      camera=Camera(scale=maxScale)
+      hadData=false
+     } else {
+      val own=dots.find { it.id=="phone" }
+      var minX=dots.minOfOrNull { it.x } ?: 0.0
+      var maxX=dots.maxOfOrNull { it.x } ?: 0.0
+      var minY=dots.minOfOrNull { it.y } ?: 0.0
+      var maxY=dots.maxOfOrNull { it.y } ?: 0.0
+      // Include the nearest unresolved range circles without letting noisy
+      // long-distance RSSI readings dominate the frame.
+      val radius=current.proximity.filter { System.currentTimeMillis()-it.time in 0..10000 }
+       .map { it.distance }.filter { it<=30.0 }.maxOrNull() ?: 0.0
+      if(radius>0) {
+       val x=own?.x ?: 0.0; val y=own?.y ?: 0.0
+       minX=minOf(minX,x-radius); maxX=maxOf(maxX,x+radius)
+       minY=minOf(minY,y-radius); maxY=maxOf(maxY,y+radius)
+      }
+      val targetX=(minX+maxX)/2; val targetY=(minY+maxY)/2
+      val targetScale=minOf(maxScale,viewport.width*0.78/max(12.0,maxX-minX),
+       viewport.height*0.76/max(12.0,maxY-minY)).coerceAtLeast(0.001)
+      if(!hadData) {
+       camera=Camera(targetX,targetY,targetScale)
+       hadData=true
+      } else {
+       val old=camera
+       val pan=1-exp(-dt/0.25)
+       val zoom=1-exp(-dt/if(targetScale<old.scale) 0.18 else 0.8)
+       camera=Camera(old.x+(targetX-old.x)*pan,old.y+(targetY-old.y)*pan,
+        exp(ln(old.scale)+(ln(targetScale)-ln(old.scale))*zoom))
+      }
+     }
+    }
    }
    val blue=Color(0xff0066ff)
    Column(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -48,12 +104,10 @@ import dev.bluetrack.analysis.Analysis
      Image(painterResource(R.drawable.bluetrack_logo), contentDescription="BlueTrack",
       modifier=Modifier.width(150.dp).height(94.dp), contentScale=ContentScale.Fit)
     }
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().onSizeChanged { viewport=it }) {
      val center=Offset(size.width/2,size.height/2)
-     val maxX=scene.dots.maxOfOrNull { kotlin.math.abs(it.x) } ?: 0.0
-     val maxY=scene.dots.maxOfOrNull { kotlin.math.abs(it.y) } ?: 0.0
-     val scale=minOf(3.0, size.width*.44/maxOf(1.0,maxX),size.height*.44/maxOf(1.0,maxY))
-     fun project(d:Dot)=center+Offset((d.x*scale).toFloat(),(-d.y*scale).toFloat())
+     val scale=camera.scale
+     fun project(d:Dot)=center+Offset(((d.x-camera.x)*scale).toFloat(),(-(d.y-camera.y)*scale).toFloat())
      for(t in scene.trails) {
       val a=Analysis.alpha(now-t.dot.timestamp)
       val tint=lerp(Color(0xff9ca3af),Color(0xffed783b),t.congestion)
@@ -75,7 +129,7 @@ import dev.bluetrack.analysis.Analysis
      // RSSI gives a range, not a direction. A dashed circle represents the
      // possible distance from the phone until a real position is available.
      run {
-      val centerPoint=own?.let { project(it) } ?: center
+      val centerPoint=own?.let { project(it) } ?: (center+Offset((-camera.x*scale).toFloat(),(camera.y*scale).toFloat()))
       val ranges=scene.proximity.filter { now-it.time in 0..10000 }.sortedBy { it.distance }.take(6)
       for((index,r) in ranges.withIndex()) {
        val radius=(r.distance*scale).toFloat()
