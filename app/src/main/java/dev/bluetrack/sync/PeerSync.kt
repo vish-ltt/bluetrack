@@ -53,7 +53,7 @@ class PeerSync(private val context:Context, private val origin:()->Origin?, priv
    } catch(e:Exception) { Log.w("BlueTrack","Wi-Fi discovery unavailable",e) }
    while(isActive) {
     try { publishWifi() } catch(e:Exception) { Log.w("BlueTrack","Wi-Fi publish",e) }
-    delay(10000)
+    delay(5000)
    }
   }
   scope.launch {
@@ -157,3 +157,4 @@ class PeerSync(private val context:Context, private val origin:()->Origin?, priv
   } catch (_:Exception) {}
  }
 }
+

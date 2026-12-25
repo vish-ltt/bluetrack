@@ -62,7 +62,8 @@ class TrackingService : Service(), LocationListener {
         val n=(anomalies[peer.id] ?: 0)+1
         anomalies[peer.id]=n
         if(n>=3) {
-         // A range disagreement does not locate an obstacle.
+         // Mark the measured receiver location where distortion was observed.
+         MapStore.markDistortion(Dot("distortion:${peer.id}",own.x,own.y,m.time,"BLE_GPS_DISTORTION",own.accuracy))
          Log.d("BlueTrack","range disagreement for peer ${peer.id} at ${m.time}")
         }
        } else anomalies.remove(peer.id)
@@ -78,7 +79,7 @@ class TrackingService : Service(), LocationListener {
     if(dot!=null) { Log.d("BlueTrack","measurement $dot"); MapStore.put(dot) }
    }
   }
-  try { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this,Looper.getMainLooper()) }
+  try { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,100L,0f,this,Looper.getMainLooper()) }
   catch(e:Exception) { Log.w("BlueTrack","GPS unavailable",e) }
   scanner=Scanner(this,bus::emit).also { it.start() }
   beacon=BeaconAdvertiser(this,sender).also { it.start() }
@@ -127,4 +128,5 @@ class TrackingService : Service(), LocationListener {
   super.onDestroy()
  }
 }
+
 

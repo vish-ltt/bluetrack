@@ -11,6 +11,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import kotlin.math.hypot
+import java.util.Locale
 import dev.bluetrack.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -36,7 +39,7 @@ import dev.bluetrack.analysis.Analysis
    val scene by MapStore.frames.collectAsState()
    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
    LaunchedEffect(Unit) {
-    while(true) { kotlinx.coroutines.delay(50); now=System.currentTimeMillis() }
+    while(true) { kotlinx.coroutines.delay(16); now=System.currentTimeMillis() }
    }
    val blue=Color(0xff0066ff)
    Column(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -56,18 +59,32 @@ import dev.bluetrack.analysis.Analysis
       drawCircle(tint.copy(alpha=a*.7f),1.8.dp.toPx(),project(t.dot))
      }
      for(d in scene.distortion) drawCircle(Color.Black.copy(alpha=Analysis.alpha(now-d.timestamp)),2.dp.toPx(),project(d))
+     val own=scene.dots.find { it.id=="phone" }
+     val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+      color=android.graphics.Color.DKGRAY
+      textSize=11.dp.toPx()
+      textAlign=android.graphics.Paint.Align.CENTER
+     }
+     fun label(d:Dot,p:Offset) {
+      val ref=own ?: return
+      val meters=hypot(d.x-ref.x,d.y-ref.y)
+      val text=String.format(Locale.US,"%.0f m",meters)
+      drawContext.canvas.nativeCanvas.drawText(text,p.x,p.y-15.dp.toPx(),paint)
+     }
      for(d in scene.dots) {
       val a=Analysis.alpha(now-d.timestamp)
       val p=project(d)
+      val dotColor=if(d.id=="phone") Color(0xff16a34a) else blue
       if(d.id in scene.anchors) {
        val r=6.dp.toPx()
        val triangle=Path().apply { moveTo(p.x,p.y-r); lineTo(p.x+r,p.y+r); lineTo(p.x-r,p.y+r); close() }
-       drawPath(triangle,blue.copy(alpha=a)); continue
+       drawPath(triangle,dotColor.copy(alpha=a)); label(d,p); continue
       }
       val pulse=if(d.source in setOf("GPS","PEER","FUSED")) (12+3*kotlin.math.sin(now%2000/2000.0*2*Math.PI)).toFloat() else 9f
-      drawCircle(blue.copy(alpha=.10f*a),pulse.dp.toPx(),p)
-      drawCircle(blue.copy(alpha=.32f*a),pulse.dp.toPx(),p,style=Stroke(width=1.dp.toPx()))
-      drawCircle(blue.copy(alpha=a),4.5.dp.toPx(),p)
+      drawCircle(dotColor.copy(alpha=.10f*a),pulse.dp.toPx(),p)
+      drawCircle(dotColor.copy(alpha=.32f*a),pulse.dp.toPx(),p,style=Stroke(width=1.dp.toPx()))
+      drawCircle(dotColor.copy(alpha=a),4.5.dp.toPx(),p)
+      label(d,p)
      }
      drawRect(Brush.verticalGradient(listOf(Color.White,Color.Transparent),0f,24.dp.toPx()),size=androidx.compose.ui.geometry.Size(size.width,24.dp.toPx()))
     }

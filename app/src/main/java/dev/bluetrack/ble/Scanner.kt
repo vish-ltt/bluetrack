@@ -16,6 +16,6 @@ class Scanner(context:Context, private val emit:(Measurement)->Unit) {
    } catch (_:SecurityException) {}
   }
  }
- fun start() { try { adapter?.bluetoothLeScanner?.startScan(callback) } catch(e:Exception) { Log.w("BlueTrack","BLE unavailable",e) } }
+ fun start() { try { adapter?.bluetoothLeScanner?.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build(), callback) } catch(e:Exception) { Log.w("BlueTrack","BLE unavailable",e) } }
  fun stop() { try { adapter?.bluetoothLeScanner?.stopScan(callback) } catch (_:Exception) {} }
 }
