@@ -4,7 +4,7 @@ BlueTrack is a native Kotlin and Jetpack Compose Android project for a live, off
 
 ## Build
 
-Install JDK 17, Android SDK platform 37 and Android Build Tools 36.0.0. Set ANDROID_HOME or open the project in Android Studio to configure local.properties.
+Install JDK 17, Android SDK platform 37.0 and Android Build Tools 36.0.0. Set ANDROID_HOME or open the project in Android Studio to configure local.properties.
 
     ./gradlew testDebugUnitTest assembleDebug
 
@@ -47,3 +47,4 @@ Real-device behavior, radio ranging accuracy and cross-vendor service discovery 
 ## License
 
 BlueTrack is licensed under GNU GPL version 3 only (GPL-3.0-only). See [LICENSE](LICENSE).
+
