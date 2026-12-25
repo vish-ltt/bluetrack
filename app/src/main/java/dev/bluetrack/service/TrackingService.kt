@@ -6,6 +6,8 @@ import android.location.*
 import android.util.Log
 import dev.bluetrack.map.*
 import dev.bluetrack.gps.Origin
+import dev.bluetrack.gps.MotionAid
+import dev.bluetrack.gps.WifiAid
 import dev.bluetrack.ble.Scanner
 import dev.bluetrack.ble.BeaconAdvertiser
 import dev.bluetrack.fusion.Estimation
@@ -20,6 +22,8 @@ class TrackingService : Service(), LocationListener {
  @Volatile private var origin:Origin?=null
  @Volatile private var phone:Dot?=null
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default.limitedParallelism(1))
+ private lateinit var motion:MotionAid
+ private lateinit var wifiAid:WifiAid
  private val bus=MeasurementBus()
  private val estimator=BleEstimator()
  private var scanner:Scanner?=null
@@ -36,6 +40,8 @@ class TrackingService : Service(), LocationListener {
   startForeground(1,Notification.Builder(this,"tracking").setSmallIcon(android.R.drawable.ic_menu_mylocation)
    .setContentTitle("BlueTrack").setContentText("Live tracking active").build())
   if(scanner!=null) return START_NOT_STICKY
+  motion=MotionAid(this).also { it.start() }
+  wifiAid=WifiAid(this).also { it.start() }
   scope.launch(start=CoroutineStart.UNDISPATCHED) {
    var last=0L
    bus.events.collect { e ->
@@ -47,7 +53,9 @@ class TrackingService : Service(), LocationListener {
       if(m.accuracy<=0 || m.lat !in -90.0..90.0 || m.lon !in -180.0..180.0 ||
        System.currentTimeMillis()-m.time>10000) null else {
        val o=origin ?: Origin(m.lat,m.lon).also { origin=it }
-       val (x,y)=o.local(m.lat,m.lon)
+       val corrected=wifiAid.correct(m.lat,m.lon,m.accuracy,m.time)
+       val raw=o.local(corrected.first,corrected.second)
+       val (x,y)=motion.estimate(raw,m.time,m.accuracy,m.speed,m.bearing,m.lat,m.lon)
        Dot("phone",x,y,m.time,"GPS",m.accuracy).also { phone=it }
       }
      }
@@ -101,6 +109,7 @@ class TrackingService : Service(), LocationListener {
    MapStore.rebase(::convert)
    phone=phone?.let(::convert)
    estimator.clear()
+   motion.reset()
    origin=remote
    originOwner=p.originId
   }
@@ -116,12 +125,15 @@ class TrackingService : Service(), LocationListener {
   }
  }
  override fun onLocationChanged(l:Location) {
-  if(l.hasAccuracy()) bus.emit(Measurement.Fix(l.latitude,l.longitude,l.accuracy.toDouble(),l.time))
+  if(l.hasAccuracy()) bus.emit(Measurement.Fix(l.latitude,l.longitude,l.accuracy.toDouble(),l.time,
+   if(l.hasSpeed()) l.speed.toDouble() else null,if(l.hasBearing()) l.bearing.toDouble() else null))
  }
  @Deprecated("Legacy location callback") override fun onStatusChanged(provider:String?,status:Int,extras:android.os.Bundle?) {}
  override fun onProviderEnabled(provider:String) {}
  override fun onProviderDisabled(provider:String) {}
  override fun onDestroy() {
+  if(::motion.isInitialized) motion.stop()
+  if(::wifiAid.isInitialized) wifiAid.stop()
   scanner?.stop(); beacon?.stop(); peers?.stop()
   try { manager.removeUpdates(this) } catch (_:Exception) {}
   scope.cancel(); estimator.clear(); phone=null; origin=null; MapStore.clear()
