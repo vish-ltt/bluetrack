@@ -1,4 +1,4 @@
-# BLUETRACK
+# BLUETRACK  - your dynamic 2D pixel-dot map.
 
 <p align="center">
   <img src="docs/bluetrack-logo.png" alt="BlueTrack project logo" width="180">
