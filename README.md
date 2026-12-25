@@ -34,6 +34,10 @@ BlueTrack processes live device inputs and displays tracking information on a wh
 - **Distortion Detection** — Identifies inconsistencies between Bluetooth distance estimates and geographic distances.
 - **Movement Analysis** — Calculates speed, direction, and local movement density.
 
+- **Automatic Camera Framing:** Adjusts the view to include current tracks and nearby proximity rings.
+- **Smooth Zoom and Pan:** Zooms out quickly as tracks spread and gradually zooms in as they come closer.
+- **BLE Proximity Rings:** Shows approximate distance when a device's direction is unknown.
+
 ### Map Indicators
 
 | Indicator | Meaning |
@@ -45,7 +49,7 @@ BlueTrack processes live device inputs and displays tracking information on a wh
 | Dashed Blue Ring | Estimated BLE proximity when direction is unknown |
 | Blue Triangle | Detected stationary reference device |
 
-The map updates continuously using live inputs. Bluetooth proximity remains approximate when device coordinates or sufficient independent ranging measurements are unavailable.
+The map updates continuously using live inputs. Automatic framing follows the current tracks and nearby range rings, smoothing camera movement to keep the view readable. Bluetooth proximity remains approximate when device coordinates or sufficient independent ranging measurements are unavailable.
 
 ## Purpose
 
