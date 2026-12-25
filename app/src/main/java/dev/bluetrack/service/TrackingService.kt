@@ -61,6 +61,8 @@ class TrackingService : Service(), LocationListener {
      }
      is Measurement.Ble -> {
       if(m.peerId==sender) return@collect
+      val rangeId=m.peerId ?: "ble:${m.id}"
+      MapStore.observeRange(rangeId,Estimation.distance(m.rssi,m.tx),m.time)
       val own=phone
       val peer=MapStore.state.value.find { it.id==m.peerId && it.source=="PEER" && kotlin.math.abs(m.time-it.timestamp)<10000 }
       if(own!=null && peer!=null && kotlin.math.abs(m.time-own.timestamp)<5000) {
@@ -92,6 +94,9 @@ class TrackingService : Service(), LocationListener {
   scanner=Scanner(this,bus::emit).also { it.start() }
   beacon=BeaconAdvertiser(this,sender).also { it.start() }
   peers=PeerSync(this,{ origin },{ bus.emit(Measurement.Peer(it,System.currentTimeMillis())) },sender,{ originOwner },{ phone }).also { it.start() }
+  scope.launch(Dispatchers.Main) {
+   while(isActive) { scanner?.start(); delay(5000) }
+  }
   scope.launch { while(isActive) { MapStore.expire(System.currentTimeMillis()); delay(1000) } }
   return START_NOT_STICKY
  }

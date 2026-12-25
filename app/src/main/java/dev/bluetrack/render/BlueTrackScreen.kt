@@ -12,6 +12,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.PathEffect
 import kotlin.math.hypot
 import java.util.Locale
 import dev.bluetrack.R
@@ -70,6 +71,22 @@ import dev.bluetrack.analysis.Analysis
       val meters=hypot(d.x-ref.x,d.y-ref.y)
       val text=String.format(Locale.US,"%.0f m",meters)
       drawContext.canvas.nativeCanvas.drawText(text,p.x,p.y-15.dp.toPx(),paint)
+     }
+     // RSSI gives a range, not a direction. A dashed circle represents the
+     // possible distance from the phone until a real position is available.
+     run {
+      val centerPoint=own?.let { project(it) } ?: center
+      val ranges=scene.proximity.filter { now-it.time in 0..10000 }.sortedBy { it.distance }.take(6)
+      for((index,r) in ranges.withIndex()) {
+       val radius=(r.distance*scale).toFloat()
+       if(radius<5.dp.toPx() || radius>maxOf(size.width,size.height)) continue
+       drawCircle(blue.copy(alpha=.4f),radius,centerPoint,
+        style=Stroke(width=1.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),4.dp.toPx()))))
+       val angle=0.35+index*0.42
+       val x=centerPoint.x+(radius*kotlin.math.cos(angle)).toFloat()
+       val y=centerPoint.y-(radius*kotlin.math.sin(angle)).toFloat()
+       drawContext.canvas.nativeCanvas.drawText(String.format(Locale.US,"~%.0f m",r.distance),x,y,paint)
+      }
      }
      for(d in scene.dots) {
       val a=Analysis.alpha(now-d.timestamp)

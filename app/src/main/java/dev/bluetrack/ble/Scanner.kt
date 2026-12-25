@@ -4,9 +4,14 @@ import android.bluetooth.le.*
 import android.content.Context
 import android.util.Log
 import dev.bluetrack.map.Measurement
-class Scanner(context:Context, private val emit:(Measurement)->Unit) {
+class Scanner(private val context:Context, private val emit:(Measurement)->Unit) {
  private val adapter=context.getSystemService(BluetoothManager::class.java)?.adapter
+ @Volatile private var scanning=false
  private val callback=object:ScanCallback() {
+  override fun onScanFailed(errorCode:Int) {
+   scanning=false
+   Log.w("BlueTrack","BLE scan failed: $errorCode")
+  }
   override fun onScanResult(type:Int,result:ScanResult) {
    try {
     val id=result.device.address
@@ -16,6 +21,14 @@ class Scanner(context:Context, private val emit:(Measurement)->Unit) {
    } catch (_:SecurityException) {}
   }
  }
- fun start() { try { adapter?.bluetoothLeScanner?.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build(), callback) } catch(e:Exception) { Log.w("BlueTrack","BLE unavailable",e) } }
- fun stop() { try { adapter?.bluetoothLeScanner?.stopScan(callback) } catch (_:Exception) {} }
+ fun start() {
+  try {
+   if(adapter?.isEnabled!=true) { scanning=false; return }
+   if(scanning) return
+   val scanner=adapter.bluetoothLeScanner ?: return
+   scanning=true
+   scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).setReportDelay(0).build(), callback)
+  } catch(e:Exception) { scanning=false; Log.w("BlueTrack","BLE unavailable",e) }
+ }
+ fun stop() { scanning=false; try { adapter?.bluetoothLeScanner?.stopScan(callback) } catch (_:Exception) {} }
 }
