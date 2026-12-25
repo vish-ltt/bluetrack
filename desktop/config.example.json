@@ -1,6 +1,8 @@
 {
   "gps_port": "",
   "gps_baud": 9600,
+  "imu_port": "",
+  "imu_baud": 115200,
   "local_sync": false,
   "sync_port": 47831
 }

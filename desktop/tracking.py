@@ -1,6 +1,6 @@
 """Platform-independent measurements and camera calculations."""
 from dataclasses import dataclass
-from math import cos, exp, hypot, isfinite, log, radians
+from math import cos, exp, hypot, isfinite, log, radians, sin
 
 EARTH = 6371000.0
 
@@ -73,3 +73,77 @@ class Camera:
 
     def project(self, x, y, width, height):
         return width / 2 + (x - self.x) * self.scale, height / 2 - (y - self.y) * self.scale
+
+
+def multilaterate(samples):
+    """Estimate a stationary transmitter from independent receiver positions."""
+    if len(samples) < 3:
+        return None
+    ax, ay, ar, _ = samples[0]
+    xx = xy = yy = xb = yb = 0.0
+    for x, y, r, _ in samples[1:]:
+        dx, dy = 2 * (x - ax), 2 * (y - ay)
+        b = ar * ar - r * r + x*x + y*y - ax*ax - ay*ay
+        xx += dx*dx
+        xy += dx*dy
+        yy += dy*dy
+        xb += dx*b
+        yb += dy*b
+    det = xx*yy - xy*xy
+    if det < max(1e-6, (xx + yy)**2 * .0001):
+        return None
+    x, y = (xb*yy - yb*xy)/det, (yb*xx - xb*xy)/det
+    errors = [abs(hypot(x-sx, y-sy)-r) for sx, sy, r, _ in samples]
+    if any(error > max(5.0, r*.8) for error, (_, _, r, _) in zip(errors, samples)):
+        return None
+    return x, y
+
+
+class BleRanging:
+    def __init__(self):
+        self.samples = {}
+
+    def observe(self, ident, own, distance, stamp):
+        if not own or abs(stamp - own[2]) > 5:
+            return None
+        samples = self.samples.setdefault(ident, [])
+        samples[:] = [s for s in samples if stamp - s[3] < 30]
+        x, y, _ = own
+        if all(hypot(x-sx, y-sy) >= 2 for sx, sy, _, _ in samples):
+            samples.append((x, y, distance, stamp))
+            del samples[:-16]
+        return multilaterate(samples)
+
+
+class MotionAid:
+    """Bounded GPS correction from an optional calibrated IMU stream."""
+    def __init__(self):
+        self.previous = None
+        self.velocity = (0.0, 0.0)
+
+    def estimate(self, x, y, stamp, imu):
+        result = (x, y)
+        if self.previous:
+            px, py, t = self.previous
+            dt = stamp-t
+            if imu and 0.05 <= dt <= 2 and 0 <= stamp-imu[2] <= .5:
+                east, north, _ = imu
+                east, north = max(-3, min(3, east)), max(-3, min(3, north))
+                vx, vy = self.velocity
+                predicted = (px+vx*dt+.5*east*dt*dt, py+vy*dt+.5*north*dt*dt)
+                if hypot(predicted[0]-x, predicted[1]-y) < 10:
+                    result = (.75*x+.25*predicted[0], .75*y+.25*predicted[1])
+            if .05 <= dt <= 2:
+                vx, vy = (x-px)/dt, (y-py)/dt
+                self.velocity = (vx, vy) if hypot(vx, vy) < 60 else (0.0, 0.0)
+        self.previous = (*result, stamp)
+        return result
+
+
+def horizontal_acceleration(forward, heading, stamp):
+    if not all(isfinite(v) for v in (forward, heading, stamp)):
+        return None
+    if abs(forward) > 20 or not 0 <= heading < 360:
+        return None
+    angle = radians(heading)
+    return forward*sin(angle), forward*cos(angle), stamp

@@ -11,7 +11,8 @@ import tkinter as tk
 import uuid
 from pathlib import Path
 
-from tracking import Camera, distance_from_rssi, local_xy, nmea_fix
+from tracking import (BleRanging, Camera, MotionAid, distance_from_rssi,
+                      horizontal_acceleration, local_xy, nmea_fix)
 
 ROOT = Path(__file__).resolve().parent
 BLUE = "#0066ff"
@@ -24,6 +25,7 @@ class Inputs:
         self.stop = threading.Event()
         self.identity = uuid.uuid4().hex
         self.fix = None
+        self.imu = None
         self.threads = []
 
     def emit(self, event):
@@ -40,6 +42,8 @@ class Inputs:
     def start(self):
         if self.config.get("gps_port"):
             self.launch(self.gps)
+        if self.config.get("imu_port"):
+            self.launch(self.motion)
         self.launch(self.ble)
         if self.config.get("local_sync", False):
             self.launch(self.sync)
@@ -83,6 +87,26 @@ class Inputs:
                     print("Bluetooth unavailable:", exc)
                     await asyncio.sleep(3)
         asyncio.run(scan())
+
+    def motion(self):
+        try:
+            import serial
+        except ImportError:
+            return
+        while not self.stop.is_set():
+            try:
+                with serial.Serial(self.config["imu_port"], self.config.get("imu_baud", 115200),
+                                   timeout=1) as port:
+                    while not self.stop.is_set():
+                        try:
+                            packet = json.loads(port.readline())
+                            self.imu = horizontal_acceleration(float(packet["forward_mps2"]),
+                                                               float(packet["heading_deg"]), time.time())
+                        except (ValueError, KeyError, TypeError, UnicodeError):
+                            pass
+            except (OSError, serial.SerialException) as exc:
+                print("Motion sensor unavailable:", exc)
+                self.stop.wait(3)
 
     def sync(self):
         port = int(self.config.get("sync_port", 47831))
@@ -128,15 +152,20 @@ class Map:
         self.tracks = {}
         self.trails = {}
         self.ranges = {}
+        self.ranging = BleRanging()
+        self.motion = MotionAid()
+        self.stationary = {}
+        self.distortion = []
+        self.congestion = {}
         self.camera = Camera()
         self.last = time.monotonic()
         root.title("BlueTrack")
         root.geometry("1000x720")
         root.configure(bg="white")
-        self.logo = tk.PhotoImage(file=str(ROOT / "assets" / "logo.png")).subsample(12)
+        self.logo = tk.PhotoImage(file=str(ROOT / "assets" / "wordmark.png")).subsample(10)
         self.icon = tk.PhotoImage(file=str(ROOT / "assets" / "icon.png"))
         root.iconphoto(True, self.icon)
-        tk.Label(root, image=self.logo, bg="white").pack(pady=8)
+        tk.Label(root, image=self.logo, bg="white").pack(pady=6)
         self.canvas = tk.Canvas(root, bg="white", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -150,10 +179,22 @@ class Map:
         if self.origin is None:
             self.origin = (lat, lon)
         x, y = local_xy(self.origin, lat, lon)
+        if ident == "self":
+            x, y = self.motion.estimate(x, y, stamp, self.inputs.imu)
+        self.track_xy(ident, x, y, stamp)
+
+    def track_xy(self, ident, x, y, stamp):
         old = self.tracks.get(ident)
         if old and stamp <= old[2]:
             return
         self.tracks[ident] = (x, y, stamp)
+        if ident != "self" and not ident.startswith("ble:"):
+            first = self.stationary.get(ident)
+            if not first or math.hypot(x-first[0], y-first[1]) > 2:
+                self.stationary[ident] = (x, y, stamp)
+        speed = (math.hypot(x-old[0], y-old[1]) / max(.1, stamp-old[2])) if old else 0
+        density = sum(math.hypot(x-v[0], y-v[1]) < 15 for v in self.tracks.values())
+        self.congestion[ident] = min(1, density / 5) * (1 - min(1, speed / 8))
         trail = self.trails.setdefault(ident, [])
         if not trail or math.hypot(x - trail[-1][0], y - trail[-1][1]) >= 1:
             trail.append((x, y, stamp))
@@ -178,14 +219,25 @@ class Map:
                     if .1 <= distance <= 100:
                         old = self.ranges.get(ident)
                         self.ranges[ident] = (distance if not old else .7 * old[0] + .3 * distance, stamp)
+                        own = self.tracks.get("self")
+                        pos = self.ranging.observe(ident, own, self.ranges[ident][0], stamp)
+                        if pos:
+                            self.track_xy("ble:" + ident, *pos, stamp)
+                            residual = abs(math.hypot(pos[0]-own[0], pos[1]-own[1]) - distance)
+                            if residual > max(10, distance * .8) and not self.distortion:
+                                self.distortion.append((own[0], own[1], stamp))
         self.tracks = {k: v for k, v in self.tracks.items() if now - v[2] < 30}
         self.trails = {k: [p for p in v if now - p[2] < 30]
                        for k, v in self.trails.items() if k in self.tracks}
         self.ranges = {k: v for k, v in self.ranges.items() if now - v[1] < 10}
+        self.distortion = [p for p in self.distortion if now-p[2] < 30]
+        self.stationary = {k: v for k, v in self.stationary.items() if k in self.tracks}
+        self.ranging.samples = {k: v for k, v in self.ranging.samples.items() if k in self.ranges}
         w, h = self.canvas.winfo_width(), self.canvas.winfo_height()
         points = [(v[0], v[1]) for v in self.tracks.values()]
         own = self.tracks.get("self", (0, 0, 0))
-        radius = max((v[0] for v in self.ranges.values() if v[0] <= 30), default=0)
+        radius = max((v[0] for k, v in self.ranges.items()
+                      if v[0] <= 30 and "ble:" + k not in self.tracks), default=0)
         if radius:
             points.extend([(own[0] - radius, own[1] - radius), (own[0] + radius, own[1] + radius)])
         self.camera.update(points, w, h, mono - self.last)
@@ -197,26 +249,39 @@ class Map:
         c = self.canvas
         c.delete("all")
         project = lambda x, y: self.camera.project(x, y, w, h)
-        for trail in self.trails.values():
-            for x, y, _ in trail:
+        for ident, trail in self.trails.items():
+            for x, y, stamp in trail:
                 px, py = project(x, y)
-                c.create_oval(px-2, py-2, px+2, py+2, fill="#b3bac4", outline="")
+                tint = self.congestion.get(ident, 0)
+                fade = min(1, max(0, (now-stamp)/30))
+                rgb = (179+58*tint, 186-66*tint, 196-137*tint)
+                color = "#{:02x}{:02x}{:02x}".format(*(int(v+(255-v)*fade) for v in rgb))
+                c.create_oval(px-2, py-2, px+2, py+2, fill=color, outline="")
+        for x, y, _ in self.distortion:
+            px, py = project(x, y)
+            c.create_oval(px-2, py-2, px+2, py+2, fill="black", outline="")
         cx, cy = project(own[0], own[1])
-        for i, (distance, _) in enumerate(sorted(self.ranges.values())[:6]):
+        unresolved = [v for k, v in self.ranges.items() if "ble:" + k not in self.tracks]
+        for i, (distance, _) in enumerate(sorted(unresolved)[:6]):
             r = distance * self.camera.scale
             if 5 < r < max(w, h):
                 c.create_oval(cx-r, cy-r, cx+r, cy+r, outline="#80aaff", dash=(4, 4))
                 angle = .35 + i * .42
                 c.create_text(cx+r*math.cos(angle), cy-r*math.sin(angle),
                               text=f"~{distance:.0f} m", fill="#555555")
-        for ident, (x, y, _) in self.tracks.items():
+        for ident, (x, y, stamp) in self.tracks.items():
             px, py = project(x, y)
             color = "#16a34a" if ident == "self" else BLUE
             r = 11 + 2 * math.sin(now * 3)
-            c.create_oval(px-r, py-r, px+r, py+r, outline=color)
-            c.create_oval(px-5, py-5, px+5, py+5, fill=color, outline="")
-            distance = math.hypot(x-own[0], y-own[1])
-            c.create_text(px, py-19, text=f"{distance:.0f} m", fill="#444444")
+            anchor = self.stationary.get(ident)
+            if anchor and stamp-anchor[2] >= 20:
+                c.create_polygon(px, py-7, px+7, py+6, px-7, py+6, fill=color)
+            else:
+                c.create_oval(px-r, py-r, px+r, py+r, outline=color)
+                c.create_oval(px-5, py-5, px+5, py+5, fill=color, outline="")
+            if "self" in self.tracks:
+                distance = math.hypot(x-own[0], y-own[1])
+                c.create_text(px, py-19, text=f"{distance:.0f} m", fill="#444444")
 
 
 def main():
@@ -232,4 +297,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

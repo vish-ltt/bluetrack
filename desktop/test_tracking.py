@@ -1,5 +1,6 @@
 import unittest
-from tracking import Camera, distance_from_rssi, local_xy, nmea_fix
+from tracking import (Camera, MotionAid, distance_from_rssi, horizontal_acceleration,
+                      local_xy, multilaterate, nmea_fix)
 
 
 class TrackingTests(unittest.TestCase):
@@ -27,6 +28,20 @@ class TrackingTests(unittest.TestCase):
         camera.update([(0, 0), (1000, 0)], 1000, 600, .03)
         self.assertLess(camera.scale, initial)
         self.assertGreater(camera.scale, .78)
+
+    def test_multilateration(self):
+        p = multilaterate([(0, 0, 5, 1), (6, 0, 5, 2), (0, 8, 5, 3)])
+        self.assertAlmostEqual(p[0], 3)
+        self.assertAlmostEqual(p[1], 4)
+        self.assertIsNone(multilaterate([(0, 0, 1, 1), (1, 0, 1, 2), (2, 0, 1, 3)]))
+
+    def test_motion(self):
+        a = horizontal_acceleration(1, 90, 2)
+        self.assertAlmostEqual(a[0], 1)
+        self.assertAlmostEqual(a[1], 0)
+        motion = MotionAid()
+        self.assertEqual(motion.estimate(0, 0, 1, None), (0, 0))
+        self.assertEqual(motion.estimate(1, 0, 2, None), (1, 0))
 
 
 if __name__ == "__main__":

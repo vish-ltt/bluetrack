@@ -43,7 +43,13 @@ block broadcasts.
 
 This desktop protocol is separate from the Android Wi-Fi Direct/Bluetooth
 protocol. Desktop and Android instances do not currently exchange positions.
-Laptop motion sensors and Wi-Fi RTT correction are not implemented.
+Wi-Fi RTT correction is not implemented on desktop. Optional motion assistance
+accepts a calibrated external IMU serial stream. Set `imu_port` and
+`imu_baud` in the configuration. Each line must be JSON containing
+`forward_mps2` (gravity-compensated forward acceleration in m/s²) and
+`heading_deg` (true-north heading, clockwise). Leave the port empty if
+no compatible sensor is available. The sensor must be mounted facing the
+direction of travel. GPS remains the position reference.
 
 ## Windows executable
 
@@ -58,10 +64,17 @@ beside the executable to configure GPS and local synchronization.
 
 BLE rings show approximate RSSI-based distance. They do not establish a
 device's direction or identity. Blue dots require a position shared by a
-participating desktop. Without GPS, proximity rings are relative to the
+participating desktop or a consistent multilateration estimate for a stationary
+transmitter. Multilateration requires several non-collinear GPS receiver
+positions. Without GPS, proximity rings are relative to the
 receiver and do not represent geographic coordinates. GPS and Bluetooth
 accuracy depend on hardware and surroundings. Traffic forecasting and
 building reconstruction are not implemented.
+
+The map also displays stationary markers, movement-density trail tints,
+and measured range inconsistencies. The camera follows the Android edition's
+smooth framing behavior. Hardware capabilities and available inputs determine
+which markers can be shown.
 
 ## Tests and license
 
