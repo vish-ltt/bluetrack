@@ -21,7 +21,7 @@ To develop an offline Android application that visualizes real-time location, ne
 - **Wi-Fi Direct** — Local position sharing between BlueTrack devices.
 - **Bluetooth** — Alternative peer synchronization.
 
-## How It Works
+## How It Works?
 
 BlueTrack processes live device inputs and displays tracking information on a white, real-time pixel-dot map.
 
