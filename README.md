@@ -71,3 +71,7 @@ BlueTrack also supports speed and movement density analysis to help identify pot
 - **Application Type** — Native Android.
 - **Processing** — On-device.
 - **Network Dependency** — Offline.
+
+## License
+
+BlueTrack is licensed under the GNU General Public License version 3 (GPLv3). See [LICENSE](LICENSE) for the full terms.
