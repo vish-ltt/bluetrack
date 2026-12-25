@@ -1,4 +1,4 @@
-**#BLUETRACK**
+# BLUETRACK
 
 <p align="center">
   <img src="docs/bluetrack-logo.png" alt="BlueTrack project logo" width="180">
