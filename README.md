@@ -4,15 +4,13 @@
   <img src="docs/bluetrack-logo.png" alt="BlueTrack project logo" width="180">
 </p>
 
-**BLUETRACK** is a real-time, offline Android positioning and traffic visualization application that transforms live device movement into a dynamic 2D pixel-dot map.
+**BLUETRACK** is an offline Android platform for local vehicle tracking and traffic movement visualization. It turns live positions from participating devices into a dynamic 2D pixel-dot map, helping users observe movement, proximity, and emerging patterns in local traffic.
 
-Imagine opening the application and watching your position appear as a green dot. Nearby tracked devices appear as blue dots, movement trails update in real time, and black markers highlight detected signal inconsistencies. Distance labels and proximity rings provide additional spatial information.
-
-The application combines local positioning, nearby device communication, and sensor-assisted estimation to create a lightweight spatial tracking experience without internet connectivity.
+The map displays your position in green and other tracked devices in blue. Movement trails, distance labels, and automatic camera framing keep nearby activity visible as vehicles move.
 
 ## Aim
 
-To develop an offline Android application that visualizes real-time location, nearby device proximity, and movement through a dynamic 2D pixel-dot map.
+To provide a lightweight, offline view of vehicle movement and local traffic density using live positions shared by participating Android devices.
 
 ## Connectivity
 
@@ -53,9 +51,14 @@ The map updates continuously using live inputs. Automatic framing follows the cu
 
 ## Purpose
 
-To provide local real-time positioning and movement visualization for people, vehicles, and nearby devices.
+BlueTrack is designed for local vehicle tracking and exploratory traffic analysis.
 
-BlueTrack also supports speed and movement density analysis to help identify potential congestion patterns through visual indicators based on observed movement.
+- **Vehicle Tracking:** Visualize the positions and recent movement trails of participating vehicles carrying BlueTrack phones.
+- **Traffic Analysis:** Observe speed, heading, and local movement density to identify possible slowdowns and congestion patterns.
+- **Local Coordination:** View nearby participating devices over local wireless links when internet access is unavailable.
+- **Mobility Research:** Explore movement patterns and positioning behavior using live sensor data.
+
+Traffic indicators are based on observed tracks. BlueTrack does not currently provide validated congestion forecasts, road-network routing, or remote fleet management. Bluetooth proximity is approximate when a device does not share coordinates.
 
 ## Technology Stack
 
