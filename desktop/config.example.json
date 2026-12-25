@@ -1,0 +1,6 @@
+{
+  "gps_port": "",
+  "gps_baud": 9600,
+  "local_sync": false,
+  "sync_port": 47831
+}
