@@ -16,7 +16,7 @@ Launch the app while location, Bluetooth and Wi-Fi are enabled. Android requests
 
 ## Pipeline
 
-The foreground service receives GPS_PROVIDER fixes, BLE advertisements and peer packets. A bounded SharedFlow carries timestamped events to a single background processing lane. Sequence gaps count dropped events in memory. The first location establishes an east/north origin. The local phone GPS fix is used internally as a reference for estimating other devices and is never drawn on its own map. Its fresh position is shared with peers so they can see it as another device. Peers exchange origin IDs and converge on the lowest observed origin ID, rebasing existing tracks when necessary.
+The foreground service receives GPS_PROVIDER fixes, BLE advertisements and peer packets. A bounded SharedFlow carries timestamped events to a single background processing lane. Sequence gaps count dropped events in memory. The first location establishes an east/north origin. The local phone GPS fix is used internally as a reference for estimating other devices and is displayed as a blue GPS dot with a pulsing ring and a fading trail. Its fresh position is shared with peers so they can see it as another device. Peers exchange origin IDs and converge on the lowest observed origin ID, rebasing existing tracks when necessary.
 
 BLE RSSI is smoothed and converted to approximate distance with a log-distance model. Multilateration needs at least three non-collinear receiver positions and assumes a stationary transmitter. A single advertisement supplies no bearing. Unresolved observations are withheld. BlueTrack advertisements include a session identifier so matching BLE and peer position estimates can be combined using inverse-variance weighting. Ordinary advertisers lack a known geographic position until sufficient measurements exist. RSSI is noisy and advertised transmit power is not calibrated one-meter RSSI.
 
@@ -33,7 +33,7 @@ Android requires INTERNET permission for ordinary TCP/UDP sockets, even on a loc
 ## Real-device test plan
 
 1. Install and grant permissions on a phone. With location and Bluetooth disabled, confirm the map is empty and only the header is visible.
-2. Enable location outdoors. Confirm the phone does not appear on its own map. A second BlueTrack phone can display its shared position. Inspect BlueTrack Logcat entries for timestamps and sources.
+2. Enable location outdoors. Confirm the phone appears as a blue GPS dot and its trail updates while moving. A second BlueTrack phone can display its shared position. Inspect BlueTrack Logcat entries for timestamps and sources.
 3. Enable BLE near a stationary advertiser. Walk a non-collinear route. Check that an estimated dot appears only after sufficient consistent ranges. A single RSSI reading cannot determine bearing.
 4. Install on two phones with Wi-Fi and location enabled. Keep both apps running. Check for PEER entries in Logcat and compare geographic tracks. Verify no Internet connection is needed.
 5. Pair the phones in Android settings, disable Wi-Fi, and repeat to check RFCOMM fallback.
@@ -47,4 +47,5 @@ Real-device behavior, radio ranging accuracy and cross-vendor service discovery 
 ## License
 
 BlueTrack is licensed under GNU GPL version 3 only (GPL-3.0-only). See [LICENSE](LICENSE).
+
 

@@ -42,7 +42,7 @@ import dev.bluetrack.analysis.Analysis
    Column(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)) {
     Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment=Alignment.Center) {
      Image(painterResource(R.drawable.bluetrack_logo), contentDescription="BlueTrack",
-      modifier=Modifier.width(132.dp).height(100.dp), contentScale=ContentScale.Fit)
+      modifier=Modifier.width(150.dp).height(94.dp), contentScale=ContentScale.Fit)
     }
     Canvas(Modifier.fillMaxSize()) {
      val center=Offset(size.width/2,size.height/2)
@@ -73,3 +73,4 @@ import dev.bluetrack.analysis.Analysis
     }
    }
 }
+

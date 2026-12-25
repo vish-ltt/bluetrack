@@ -48,8 +48,7 @@ class TrackingService : Service(), LocationListener {
        System.currentTimeMillis()-m.time>10000) null else {
        val o=origin ?: Origin(m.lat,m.lon).also { origin=it }
        val (x,y)=o.local(m.lat,m.lon)
-       phone=Dot("phone",x,y,m.time,"GPS",m.accuracy)
-       null
+       Dot("phone",x,y,m.time,"GPS",m.accuracy).also { phone=it }
       }
      }
      is Measurement.Ble -> {
@@ -128,3 +127,4 @@ class TrackingService : Service(), LocationListener {
   super.onDestroy()
  }
 }
+

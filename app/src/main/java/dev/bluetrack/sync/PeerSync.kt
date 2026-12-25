@@ -141,7 +141,7 @@ class PeerSync(private val context:Context, private val origin:()->Origin?, priv
   // Share a fresh reference fix as this peer's position for other phones.
   // It never enters this phone's map store or renderer.
   val own=ownFix()?.takeIf { System.currentTimeMillis()-it.timestamp in 0..10000 }
-  val records=(listOfNotNull(own?.copy(id=sender)) + MapStore.state.value.filter { it.id!=sender })
+  val records=(listOfNotNull(own?.copy(id=sender)) + MapStore.state.value.filter { it.id!=sender && it.id!="phone" })
    .take(6).map { Record(it.id,it.x,it.y,it.accuracy,it.timestamp,it.source) }
   return Codec.encode(Packet(sender,++sequence,o.lat,o.lon,records,originId()))
  }
