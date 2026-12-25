@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.collect
 import android.os.Looper
 class TrackingService : Service(), LocationListener {
  @Volatile private var origin:Origin?=null
- private var phone:Dot?=null
+ @Volatile private var phone:Dot?=null
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default.limitedParallelism(1))
  private val bus=MeasurementBus()
  private val estimator=BleEstimator()
@@ -48,10 +48,12 @@ class TrackingService : Service(), LocationListener {
        System.currentTimeMillis()-m.time>10000) null else {
        val o=origin ?: Origin(m.lat,m.lon).also { origin=it }
        val (x,y)=o.local(m.lat,m.lon)
-       Dot("phone",x,y,m.time,"GPS",m.accuracy).also { phone=it }
+       phone=Dot("phone",x,y,m.time,"GPS",m.accuracy)
+       null
       }
      }
      is Measurement.Ble -> {
+      if(m.peerId==sender) return@collect
       val own=phone
       val peer=MapStore.state.value.find { it.id==m.peerId && it.source=="PEER" && kotlin.math.abs(m.time-it.timestamp)<10000 }
       if(own!=null && peer!=null && kotlin.math.abs(m.time-own.timestamp)<5000) {
@@ -61,9 +63,8 @@ class TrackingService : Service(), LocationListener {
         val n=(anomalies[peer.id] ?: 0)+1
         anomalies[peer.id]=n
         if(n>=3) {
-         val mark=Dot("distortion:${peer.id}",own.x,own.y,m.time,"BLE_GPS_DISTORTION",own.accuracy)
-         Log.d("BlueTrack","measured distortion $mark")
-         MapStore.markDistortion(mark)
+         // A range disagreement does not locate an obstacle.
+         Log.d("BlueTrack","range disagreement for peer ${peer.id} at ${m.time}")
         }
        } else anomalies.remove(peer.id)
       }
@@ -82,7 +83,7 @@ class TrackingService : Service(), LocationListener {
   catch(e:Exception) { Log.w("BlueTrack","GPS unavailable",e) }
   scanner=Scanner(this,bus::emit).also { it.start() }
   beacon=BeaconAdvertiser(this,sender).also { it.start() }
-  peers=PeerSync(this,{ origin },{ bus.emit(Measurement.Peer(it,System.currentTimeMillis())) },sender,{ originOwner }).also { it.start() }
+  peers=PeerSync(this,{ origin },{ bus.emit(Measurement.Peer(it,System.currentTimeMillis())) },sender,{ originOwner },{ phone }).also { it.start() }
   scope.launch { while(isActive) { MapStore.expire(System.currentTimeMillis()); delay(1000) } }
   return START_NOT_STICKY
  }

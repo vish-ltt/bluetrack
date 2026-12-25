@@ -1,6 +1,6 @@
 # BlueTrack
 
-BlueTrack is a native Kotlin and Jetpack Compose Android project for a live, offline, 2D dot map. The header is fixed artwork. No map tiles, seeded positions, demo mode, stored maps or Internet permission are included.
+BlueTrack is a native Kotlin and Jetpack Compose Android project for a live, offline, 2D dot map. The header and launcher icon use the supplied BlueTrack logo. No map tiles, seeded positions, demo mode, stored maps or Internet permission are included.
 
 ## Build
 
@@ -16,11 +16,11 @@ Launch the app while location, Bluetooth and Wi-Fi are enabled. Android requests
 
 ## Pipeline
 
-The foreground service receives GPS_PROVIDER fixes, BLE advertisements and peer packets. A bounded SharedFlow carries timestamped events to a single background processing lane. Sequence gaps count dropped events in memory. The first location establishes an east/north origin. Peers exchange origin IDs and converge on the lowest observed origin ID, rebasing existing tracks when necessary.
+The foreground service receives GPS_PROVIDER fixes, BLE advertisements and peer packets. A bounded SharedFlow carries timestamped events to a single background processing lane. Sequence gaps count dropped events in memory. The first location establishes an east/north origin. The local phone GPS fix is used internally as a reference for estimating other devices and is never drawn on its own map. Its fresh position is shared with peers so they can see it as another device. Peers exchange origin IDs and converge on the lowest observed origin ID, rebasing existing tracks when necessary.
 
 BLE RSSI is smoothed and converted to approximate distance with a log-distance model. Multilateration needs at least three non-collinear receiver positions and assumes a stationary transmitter. A single advertisement supplies no bearing. Unresolved observations are withheld. BlueTrack advertisements include a session identifier so matching BLE and peer position estimates can be combined using inverse-variance weighting. Ordinary advertisers lack a known geographic position until sufficient measurements exist. RSSI is noisy and advertised transmit power is not calibrated one-meter RSSI.
 
-MapStore holds current tracks, bounded trails, stationary candidates and measured signal anomalies. Every displayed point derives from a timestamped source. Debug Logcat entries tagged BlueTrack record accepted measurements. Tracks expire after 30 seconds. Trail tint uses observed density and speed. A triangle requires repeated low-uncertainty observations within two meters over at least 20 seconds. Repeated disagreement between BLE range and peer GPS distance marks the receiver's measured location as a distortion candidate. This does not establish the position or shape of a wall, so no wall outlines are invented.
+MapStore holds current tracks, bounded trails, stationary candidates and measured signal anomalies. Every displayed point derives from a timestamped source. Debug Logcat entries tagged BlueTrack record accepted measurements. Tracks expire after 30 seconds. Trail tint uses observed density and speed. A triangle requires repeated low-uncertainty observations within two meters over at least 20 seconds. Repeated disagreement between BLE range and peer GPS distance is logged. It does not establish the position or shape of a wall, so no obstacle outlines are drawn from this evidence.
 
 The Compose Canvas projects the current snapshot and applies age-based fading. No input leaves the map white.
 
@@ -33,7 +33,7 @@ Android requires INTERNET permission for ordinary TCP/UDP sockets, even on a loc
 ## Real-device test plan
 
 1. Install and grant permissions on a phone. With location and Bluetooth disabled, confirm the map is empty and only the header is visible.
-2. Enable location outdoors. Confirm the phone dot appears and changes position while walking. Inspect BlueTrack Logcat entries for timestamps and sources.
+2. Enable location outdoors. Confirm the phone does not appear on its own map. A second BlueTrack phone can display its shared position. Inspect BlueTrack Logcat entries for timestamps and sources.
 3. Enable BLE near a stationary advertiser. Walk a non-collinear route. Check that an estimated dot appears only after sufficient consistent ranges. A single RSSI reading cannot determine bearing.
 4. Install on two phones with Wi-Fi and location enabled. Keep both apps running. Check for PEER entries in Logcat and compare geographic tracks. Verify no Internet connection is needed.
 5. Pair the phones in Android settings, disable Wi-Fi, and repeat to check RFCOMM fallback.

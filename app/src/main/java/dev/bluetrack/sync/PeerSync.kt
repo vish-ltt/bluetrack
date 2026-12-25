@@ -15,7 +15,7 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
-class PeerSync(private val context:Context, private val origin:()->Origin?, private val emit:(Packet)->Unit, private val sender:String, private val originId:()->String) {
+class PeerSync(private val context:Context, private val origin:()->Origin?, private val emit:(Packet)->Unit, private val sender:String, private val originId:()->String, private val ownFix:()->Dot?) {
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
 
  private val uuid=UUID.fromString("b9c67f21-f9ab-4acd-a302-22e66ec56b01")
@@ -138,7 +138,11 @@ class PeerSync(private val context:Context, private val origin:()->Origin?, priv
  }
  @Synchronized private fun packet():ByteArray? {
   val o=origin() ?: return null
-  val records=MapStore.state.value.sortedBy { if(it.id=="phone") 0 else 1 }.take(6).map { Record(if(it.id=="phone") sender else it.id,it.x,it.y,it.accuracy,it.timestamp,it.source) }
+  // Share a fresh reference fix as this peer's position for other phones.
+  // It never enters this phone's map store or renderer.
+  val own=ownFix()?.takeIf { System.currentTimeMillis()-it.timestamp in 0..10000 }
+  val records=(listOfNotNull(own?.copy(id=sender)) + MapStore.state.value.filter { it.id!=sender })
+   .take(6).map { Record(it.id,it.x,it.y,it.accuracy,it.timestamp,it.source) }
   return Codec.encode(Packet(sender,++sequence,o.lat,o.lon,records,originId()))
  }
  private fun merge(p:Packet) { emit(p) }
