@@ -29,7 +29,7 @@ class WifiAid(private val context:Context) {
  fun start() { active=true; handler.post(tick) }
  fun stop() { active=false; handler.removeCallbacks(tick); fix=null }
  @android.annotation.SuppressLint("MissingPermission")
- @android.annotation.RequiresApi(29)
+ @android.annotation.TargetApi(29)
  private fun range() {
   try {
    val manager=rtt ?: return

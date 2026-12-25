@@ -2,7 +2,7 @@ package dev.bluetrack.gps
 
 import android.content.Context
 import android.hardware.*
-import android.hardware.geomagneticfield.GeomagneticField
+import android.hardware.GeomagneticField
 import kotlin.math.*
 
 /** Short-horizon prediction between GPS fixes. Rotation vector fuses gyro,
