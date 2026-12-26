@@ -112,9 +112,10 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
       modifier=Modifier.width(150.dp).height(94.dp), contentScale=ContentScale.Fit)
     }
     if(traffic!=null) {
-     Box(Modifier.fillMaxWidth().height(24.dp),contentAlignment=Alignment.Center) {
+     Spacer(Modifier.height(95.dp))
+     Box(Modifier.fillMaxWidth().height(30.dp),contentAlignment=Alignment.Center) {
       BasicText(traffic.name,style=TextStyle(color=trafficColor ?: Color(0xff16a34a),
-       fontSize=14.sp,fontWeight=FontWeight.Bold))
+       fontSize=18.sp,fontWeight=FontWeight.Bold))
      }
     }
     Canvas(Modifier.fillMaxSize().onSizeChanged { viewport=it }) {
@@ -180,4 +181,5 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
     }
    }
 }
+
 

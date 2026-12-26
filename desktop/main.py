@@ -166,7 +166,7 @@ class Map:
         self.icon = tk.PhotoImage(file=str(ROOT / "assets" / "icon.png"))
         root.iconphoto(True, self.icon)
         tk.Label(root, image=self.logo, bg="white").pack(pady=6)
-        self.status = tk.Label(root, bg="white", font=("TkDefaultFont", 11, "bold"))
+        self.status = tk.Label(root, bg="white", font=("TkDefaultFont", 14, "bold"))
         self.canvas = tk.Canvas(root, bg="white", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -254,7 +254,7 @@ class Map:
         if status:
             self.status.configure(text=status, fg=alert or "#16a34a")
             if not self.status.winfo_manager():
-                self.status.pack(before=self.canvas)
+                self.status.pack(before=self.canvas, pady=("1.5c", 0))
         else:
             self.status.pack_forget()
         project = lambda x, y: self.camera.project(x, y, w, h)
