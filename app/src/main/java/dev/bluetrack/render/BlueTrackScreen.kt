@@ -41,6 +41,7 @@ import dev.bluetrack.map.*
 import dev.bluetrack.service.TrackingService
 
 import dev.bluetrack.analysis.Analysis
+import dev.bluetrack.analysis.TrafficStatus
 
 private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0)
 
@@ -99,10 +100,22 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
     }
    }
    val blue=Color(0xff0066ff)
+   val traffic=remember(scene.dots,now/1000) { Analysis.traffic(scene.dots,now) }
+   val trafficColor=when(traffic) {
+    TrafficStatus.SLOW -> Color(0xffeab308)
+    TrafficStatus.AWAKE -> Color(0xffdc2626)
+    else -> null
+   }
    Column(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)) {
     Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment=Alignment.Center) {
      Image(painterResource(R.drawable.bluetrack_logo), contentDescription="BlueTrack",
       modifier=Modifier.width(150.dp).height(94.dp), contentScale=ContentScale.Fit)
+    }
+    if(traffic!=null) {
+     Box(Modifier.fillMaxWidth().height(24.dp),contentAlignment=Alignment.Center) {
+      BasicText(traffic.name,style=TextStyle(color=trafficColor ?: Color(0xff16a34a),
+       fontSize=14.sp,fontWeight=FontWeight.Bold))
+     }
     }
     Canvas(Modifier.fillMaxSize().onSizeChanged { viewport=it }) {
      val center=Offset(size.width/2,size.height/2)
@@ -110,7 +123,7 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
      fun project(d:Dot)=center+Offset(((d.x-camera.x)*scale).toFloat(),(-(d.y-camera.y)*scale).toFloat())
      for(t in scene.trails) {
       val a=Analysis.alpha(now-t.dot.timestamp)
-      val tint=lerp(Color(0xff9ca3af),Color(0xffed783b),t.congestion)
+      val tint=trafficColor ?: lerp(Color(0xff9ca3af),Color(0xffed783b),t.congestion)
       drawCircle(tint.copy(alpha=a*.7f),1.8.dp.toPx(),project(t.dot))
      }
      for(d in scene.distortion) drawCircle(Color.Black.copy(alpha=Analysis.alpha(now-d.timestamp)),2.dp.toPx(),project(d))
@@ -145,7 +158,7 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
      for(d in scene.dots) {
       val a=Analysis.alpha(now-d.timestamp)
       val p=project(d)
-      val dotColor=if(d.id=="phone") Color(0xff16a34a) else blue
+      val dotColor=trafficColor ?: if(d.id=="phone") Color(0xff16a34a) else blue
       if(d.id in scene.anchors) {
        val r=6.dp.toPx()
        val triangle=Path().apply { moveTo(p.x,p.y-r); lineTo(p.x+r,p.y+r); lineTo(p.x-r,p.y+r); close() }

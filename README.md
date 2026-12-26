@@ -49,6 +49,18 @@ BlueTrack processes live device inputs and displays tracking information on a wh
 
 The map updates continuously using live inputs. Automatic framing follows the current tracks and nearby range rings, smoothing camera movement to keep the view readable. Bluetooth proximity remains approximate when device coordinates or sufficient independent ranging measurements are unavailable.
 
+## Live Traffic Status
+
+The status appears below the logo when fresh positioned tracks are available.
+
+- **GO**: Green local marker and blue peer markers for low observed density.
+- **SLOW**: Yellow markers when at least two other fresh tracks are within 15 meters of a track.
+- **AWAKE**: Red markers when at least four other fresh tracks are within 15 meters of a track.
+
+The highest local density determines the shared display status. These are
+experimental proximity indicators, not verified road congestion or driving
+instructions. Unpositioned BLE rings do not count as vehicles.
+
 ## Purpose
 
 BlueTrack is designed for local vehicle tracking and exploratory traffic analysis.

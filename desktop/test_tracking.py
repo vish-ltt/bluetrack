@@ -1,6 +1,6 @@
 import unittest
 from tracking import (Camera, MotionAid, distance_from_rssi, horizontal_acceleration,
-                      local_xy, multilaterate, nmea_fix)
+                      local_xy, multilaterate, nmea_fix, traffic_status)
 
 
 class TrackingTests(unittest.TestCase):
@@ -42,6 +42,12 @@ class TrackingTests(unittest.TestCase):
         motion = MotionAid()
         self.assertEqual(motion.estimate(0, 0, 1, None), (0, 0))
         self.assertEqual(motion.estimate(1, 0, 2, None), (1, 0))
+
+    def test_traffic(self):
+        self.assertIsNone(traffic_status([], 100))
+        self.assertEqual(traffic_status([(0, 0, 100)], 100), "GO")
+        self.assertEqual(traffic_status([(i, 0, 100) for i in range(3)], 100), "SLOW")
+        self.assertEqual(traffic_status([(i, 0, 100) for i in range(5)], 100), "AWAKE")
 
 
 if __name__ == "__main__":

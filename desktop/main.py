@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 
 from tracking import (BleRanging, Camera, MotionAid, distance_from_rssi,
-                      horizontal_acceleration, local_xy, nmea_fix)
+                      horizontal_acceleration, local_xy, nmea_fix, traffic_status)
 
 ROOT = Path(__file__).resolve().parent
 BLUE = "#0066ff"
@@ -166,6 +166,7 @@ class Map:
         self.icon = tk.PhotoImage(file=str(ROOT / "assets" / "icon.png"))
         root.iconphoto(True, self.icon)
         tk.Label(root, image=self.logo, bg="white").pack(pady=6)
+        self.status = tk.Label(root, bg="white", font=("TkDefaultFont", 11, "bold"))
         self.canvas = tk.Canvas(root, bg="white", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -248,6 +249,14 @@ class Map:
     def draw(self, w, h, now, own):
         c = self.canvas
         c.delete("all")
+        status = traffic_status(list(self.tracks.values()), now)
+        alert = {"SLOW": "#eab308", "AWAKE": "#dc2626"}.get(status)
+        if status:
+            self.status.configure(text=status, fg=alert or "#16a34a")
+            if not self.status.winfo_manager():
+                self.status.pack(before=self.canvas)
+        else:
+            self.status.pack_forget()
         project = lambda x, y: self.camera.project(x, y, w, h)
         for ident, trail in self.trails.items():
             for x, y, stamp in trail:
@@ -256,7 +265,7 @@ class Map:
                 fade = min(1, max(0, (now-stamp)/30))
                 rgb = (179+58*tint, 186-66*tint, 196-137*tint)
                 color = "#{:02x}{:02x}{:02x}".format(*(int(v+(255-v)*fade) for v in rgb))
-                c.create_oval(px-2, py-2, px+2, py+2, fill=color, outline="")
+                c.create_oval(px-2, py-2, px+2, py+2, fill=alert or color, outline="")
         for x, y, _ in self.distortion:
             px, py = project(x, y)
             c.create_oval(px-2, py-2, px+2, py+2, fill="black", outline="")
@@ -271,7 +280,7 @@ class Map:
                               text=f"~{distance:.0f} m", fill="#555555")
         for ident, (x, y, stamp) in self.tracks.items():
             px, py = project(x, y)
-            color = "#16a34a" if ident == "self" else BLUE
+            color = alert or ("#16a34a" if ident == "self" else BLUE)
             r = 11 + 2 * math.sin(now * 3)
             anchor = self.stationary.get(ident)
             if anchor and stamp-anchor[2] >= 20:

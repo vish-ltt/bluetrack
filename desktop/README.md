@@ -83,3 +83,9 @@ python -m unittest -v
 ```
 
 Licensed under GNU GPLv3. See [LICENSE](LICENSE).
+
+## Traffic status
+
+The map shows GO, SLOW, or AWAKE below the logo using the same local
+15-meter track-density thresholds as Android. SLOW starts at two other
+fresh tracks and AWAKE at four. The status is an experimental indicator.

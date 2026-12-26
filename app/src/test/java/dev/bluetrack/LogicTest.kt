@@ -8,6 +8,13 @@ import dev.bluetrack.sync.*
 import org.junit.Assert.*
 import org.junit.Test
 class LogicTest {
+ @Test fun trafficLevels() {
+  val tracks=(0..4).map { Dot(it.toString(),it.toDouble(),0.0,1000,"GPS",1.0) }
+  assertNull(Analysis.traffic(emptyList(),1000))
+  assertEquals(dev.bluetrack.analysis.TrafficStatus.GO,Analysis.traffic(tracks.take(1),1000))
+  assertEquals(dev.bluetrack.analysis.TrafficStatus.SLOW,Analysis.traffic(tracks.take(3),1000))
+  assertEquals(dev.bluetrack.analysis.TrafficStatus.AWAKE,Analysis.traffic(tracks,1000))
+ }
  @Test fun distance() { assertEquals(1.0,Estimation.distance(-59),1e-8); assertTrue(Estimation.distance(-79)>1) }
  @Test fun geoRoundTrip() {
   val o=Origin(51.5,-.12); val (lat,lon)=o.geo(120.0,-45.0); val (x,y)=o.local(lat,lon)

@@ -45,6 +45,15 @@ def distance_from_rssi(rssi, tx=-59):
     return 10 ** ((tx - rssi) / 22.0)
 
 
+def traffic_status(tracks, now):
+    fresh = [p for p in tracks if 0 <= now-p[2] <= 10]
+    if not fresh:
+        return None
+    neighbors = max(sum(hypot(x-a, y-b) <= 15 for j, (a, b, _) in enumerate(fresh)
+                        if j != i) for i, (x, y, _) in enumerate(fresh))
+    return "AWAKE" if neighbors >= 4 else "SLOW" if neighbors >= 2 else "GO"
+
+
 @dataclass
 class Camera:
     x: float = 0.0
