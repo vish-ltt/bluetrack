@@ -1,10 +1,10 @@
-# BLUETRACK  - your dynamic 2D pixel-dot map.
+# BLUETRACK - Traffic Visualizer
 
 <p align="center">
   <img src="docs/bluetrack-logo.png" alt="BlueTrack project logo" width="180">
 </p>
 
-**BLUETRACK** is an offline Android platform for local vehicle tracking and traffic movement visualization. It turns live positions from participating devices into a dynamic 2D pixel-dot map, helping users observe movement, proximity, and emerging patterns in local traffic.
+**BLUETRACK** is an offline Android traffic visualizer for local vehicle tracking and movement analysis. It turns live positions from participating devices into a dynamic 2D pixel-dot map, helping users observe movement, proximity, and emerging patterns in local traffic.
 
 The map displays your position in green and other tracked devices in blue. Movement trails, distance labels, and automatic camera framing keep nearby activity visible as vehicles move.
 
