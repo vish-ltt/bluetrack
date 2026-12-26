@@ -8,6 +8,15 @@
 
 The map displays your position in green and other tracked devices in blue. Movement trails, distance labels, and automatic camera framing keep nearby activity visible as vehicles move.
 
+## Traffic Visualizer Preview
+
+<p align="center">
+  <img src="docs/traffic-status-mockup.png" alt="BlueTrack GO and SLOW traffic status screens side by side" width="100%">
+</p>
+
+The preview combines the GO and SLOW screens, showing the status label,
+distance annotations, proximity rings, and color-coded tracking markers.
+
 ## Aim
 
 To provide a lightweight, offline view of vehicle movement and local traffic density using live positions shared by participating Android devices.
