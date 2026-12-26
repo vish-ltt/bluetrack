@@ -72,6 +72,29 @@ BlueTrack is designed for local vehicle tracking and exploratory traffic analysi
 
 Traffic indicators are based on observed tracks. BlueTrack does not currently provide validated congestion forecasts, road-network routing, or remote fleet management. Bluetooth proximity is approximate when a device does not share coordinates.
 
+## Everyday Use Cases
+
+- **Local vehicle coordination:** View nearby participating vehicles during campus shuttles, site visits, or small convoys.
+- **Traffic observation:** Explore movement trails and local density around a group of participating devices.
+- **Busy-area awareness:** Review the GO, SLOW, and AWAKE indicators as experimental proximity signals.
+- **Incoming-call replies:** On supported Android phones, automatically send "I am in traffic" to an incoming caller during SLOW or AWAKE after setup.
+- **Offline field work:** Visualize participating devices where internet connectivity is limited.
+
+Traffic status is based on nearby tracked positions. It does not establish
+road conditions or whether the user is driving. Do not rely on it for
+safety-critical driving decisions.
+
+## Data Privacy
+
+- **Local processing:** Map state is held in memory and cleared when tracking stops. The app does not require an internet permission or cloud service.
+- **Local sharing:** Wi-Fi Direct discovery records and Bluetooth synchronization can share live locations with nearby participants. Discovery records may be visible to other nearby devices. Share only with people who consent.
+- **Device permissions:** Location, Bluetooth, nearby Wi-Fi, and foreground-service permissions support tracking. Android requests contacts permission so call screening can receive calls from contacts.
+- **Automatic SMS:** The Android call-screening role and SMS permission are required for the traffic reply. The recipient and message pass through the phone's SMS service and carrier. SMS charges may apply.
+- **Device logs:** Debug logs may contain measurement details and positions. Avoid sharing logs containing personal location data.
+- **Desktop:** Optional local-network synchronization broadcasts positions on the local network. Enable it only on a trusted network with participants' consent.
+
+The automatic reply can be stopped by revoking SMS permission or the call-screening role in Android settings. The feature requires Android 10 or newer and does not run on desktop.
+
 ## Technology Stack
 
 - **Kotlin** — Native Android development.
