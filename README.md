@@ -89,7 +89,7 @@ safety-critical driving decisions.
 - **Local processing:** Map state is held in memory and cleared when tracking stops. The app does not require an internet permission or cloud service.
 - **Local sharing:** Wi-Fi Direct discovery records and Bluetooth synchronization can share live locations with nearby participants. Discovery records may be visible to other nearby devices. Share only with people who consent.
 - **Device permissions:** Location, Bluetooth, nearby Wi-Fi, and foreground-service permissions support tracking. Android requests contacts permission so call screening can receive calls from contacts.
-- **Automatic SMS:** The Android call-screening role and SMS permission are required for the traffic reply. The recipient and message pass through the phone's SMS service and carrier. SMS charges may apply.
+- **Automatic SMS:** The Android call-screening role and SMS permission are optional and required only for the traffic reply. The recipient and message pass through the phone's SMS service and carrier. SMS charges may apply.
 - **Device logs:** Debug logs may contain measurement details and positions. Avoid sharing logs containing personal location data.
 - **Desktop:** Optional local-network synchronization broadcasts positions on the local network. Enable it only on a trusted network with participants' consent.
 
@@ -122,6 +122,23 @@ BlueTrack is licensed under the GNU General Public License version 3 (GPLv3). Se
 
 A separate [BlueTrack Desktop](desktop/README.md) companion provides local GPS and BLE visualization on laptops. See its setup guide for hardware requirements, Windows packaging, and synchronization limitations.
 
-## Incoming call traffic message
+## Incoming Call Traffic Message (Optional)
 
-On Android 10+, BlueTrack can send 'I am in traffic' by SMS to an incoming telephone caller while live status is SLOW or AWAKE. The call is allowed normally. Each number is limited to one send per minute. Setup requires SMS and contacts permissions and the Android call-screening role. Calls without an available telephone number are skipped. SMS charges may apply. Android or the installer may restrict SMS permission, and the feature is unavailable if the role or permission is denied. It does not run on desktop.
+On Android 10+, BlueTrack can send "I am in traffic" to an incoming caller
+when the live status is SLOW or AWAKE. The call proceeds normally. Replies to
+the same number are limited to once per minute.
+
+**SMS access is optional.** If you prefer not to grant it, decline the
+permission and continue using GPS, Bluetooth, and the traffic map. The
+automatic reply will be unavailable until Android grants the required
+permissions and call-screening role.
+
+BlueTrack requests permission to **send** the fixed traffic reply. It does not
+request permission to read incoming SMS, OTPs, banking messages, or message
+history. Contacts permission allows Android to pass calls from saved contacts
+to the call-screening service. Calls without an available telephone number
+are skipped.
+
+SMS charges may apply. Android or the installer may restrict SMS permission
+even if you wish to enable the feature. The automatic reply is unavailable on
+desktop.
