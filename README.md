@@ -120,8 +120,7 @@ BlueTrack is licensed under the GNU General Public License version 3 (GPLv3). Se
 
 ## Desktop Edition
 
-A separate [BlueTrack Desktop](desktop/README.md) companion provides local GPS and BLE visualization on laptops. See its setup guide for hardware requirements, Windows packaging, and synchronization limitations.
-
+A separate [BlueTrack Desktop](desktop/README.md) 
 ## Incoming Call Traffic Message (Optional)
 
 On Android 10+, BlueTrack can send "I am in traffic" to an incoming caller
