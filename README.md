@@ -54,8 +54,8 @@ The map updates continuously using live inputs. Automatic framing follows the cu
 The status appears below the logo when fresh positioned tracks are available.
 
 - **GO**: Green local marker and blue peer markers for low observed density.
-- **SLOW**: Yellow markers when at least two other fresh tracks are within 15 meters of a track.
-- **AWAKE**: Red markers when at least four other fresh tracks are within 15 meters of a track.
+- **SLOW**: Pink local marker and yellow peer markers when at least two other fresh tracks are within 15 meters of a track.
+- **AWAKE**: Sky-blue local marker and red peer markers when at least four other fresh tracks are within 15 meters of a track.
 
 The highest local density determines the shared display status. These are
 experimental proximity indicators, not verified road congestion or driving

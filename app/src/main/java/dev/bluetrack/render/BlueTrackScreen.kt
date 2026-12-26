@@ -158,7 +158,13 @@ private data class Camera(val x:Double=0.0,val y:Double=0.0,val scale:Double=3.0
      for(d in scene.dots) {
       val a=Analysis.alpha(now-d.timestamp)
       val p=project(d)
-      val dotColor=trafficColor ?: if(d.id=="phone") Color(0xff16a34a) else blue
+      val dotColor=if(d.id=="phone") {
+       when(traffic) {
+        TrafficStatus.SLOW -> Color(0xffff69b4)
+        TrafficStatus.AWAKE -> Color(0xff38bdf8)
+        else -> Color(0xff16a34a)
+       }
+      } else trafficColor ?: blue
       if(d.id in scene.anchors) {
        val r=6.dp.toPx()
        val triangle=Path().apply { moveTo(p.x,p.y-r); lineTo(p.x+r,p.y+r); lineTo(p.x-r,p.y+r); close() }

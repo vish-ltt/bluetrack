@@ -89,3 +89,6 @@ Licensed under GNU GPLv3. See [LICENSE](LICENSE).
 The map shows GO, SLOW, or AWAKE below the logo using the same local
 15-meter track-density thresholds as Android. SLOW starts at two other
 fresh tracks and AWAKE at four. The status is an experimental indicator.
+
+The local marker is green in GO, pink in SLOW, and sky blue in AWAKE.
+Peer markers are blue, yellow, and red respectively.

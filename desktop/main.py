@@ -280,7 +280,8 @@ class Map:
                               text=f"~{distance:.0f} m", fill="#555555")
         for ident, (x, y, stamp) in self.tracks.items():
             px, py = project(x, y)
-            color = alert or ("#16a34a" if ident == "self" else BLUE)
+            color = ({"SLOW": "#ff69b4", "AWAKE": "#38bdf8"}.get(status, "#16a34a")
+                     if ident == "self" else alert or BLUE)
             r = 11 + 2 * math.sin(now * 3)
             anchor = self.stationary.get(ident)
             if anchor and stamp-anchor[2] >= 20:
