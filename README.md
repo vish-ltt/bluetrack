@@ -98,3 +98,7 @@ BlueTrack is licensed under the GNU General Public License version 3 (GPLv3). Se
 ## Desktop Edition
 
 A separate [BlueTrack Desktop](desktop/README.md) companion provides local GPS and BLE visualization on laptops. See its setup guide for hardware requirements, Windows packaging, and synchronization limitations.
+
+## Incoming call traffic message
+
+On Android 10+, BlueTrack can send 'I am in traffic' by SMS to an incoming telephone caller while live status is SLOW or AWAKE. The call is allowed normally. Each number is limited to one send per minute. Setup requires SMS and contacts permissions and the Android call-screening role. Calls without an available telephone number are skipped. SMS charges may apply. Android or the installer may restrict SMS permission, and the feature is unavailable if the role or permission is denied. It does not run on desktop.
